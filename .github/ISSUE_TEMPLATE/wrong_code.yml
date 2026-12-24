@@ -1,0 +1,24 @@
+name: An agent wrote wrong goichi code
+description: The skills led to code that does not compile, or does something else
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Agent, version of the skills and version of goichi
+      placeholder: Claude Code, 0.1.0, v0.26.0
+    validations:
+      required: true
+  - type: textarea
+    id: asked
+    attributes:
+      label: What you asked for
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What it wrote, and what is wrong with it
+      description: Leave out anything private. For an insecure result, use private vulnerability reporting instead.
+      render: go
+    validations:
+      required: true

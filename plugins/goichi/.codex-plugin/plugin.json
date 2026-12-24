@@ -1,0 +1,43 @@
+{
+  "name": "goichi",
+  "version": "0.1.0",
+  "description": "Write web APIs in Go with goichi: apps, routes, typed handlers, binding, middleware, authentication, WebSocket, SSE, pub/sub, GraphQL, gRPC, MQTT and MCP.",
+  "author": {
+    "name": "goichi-dev",
+    "url": "https://github.com/goichi-dev"
+  },
+  "homepage": "https://github.com/goichi-dev/goichi",
+  "repository": "https://github.com/goichi-dev/skills",
+  "license": "MIT",
+  "keywords": [
+    "goichi",
+    "go",
+    "golang",
+    "web-framework",
+    "http",
+    "rest-api",
+    "middleware",
+    "websocket",
+    "mcp",
+    "agent-skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "goichi",
+    "shortDescription": "Multi-protocol web framework for Go",
+    "longDescription": "Write web APIs in Go with goichi: apps, routes, typed handlers, binding, middleware, authentication, WebSocket, SSE, pub/sub, GraphQL, gRPC, MQTT and MCP. The examples are compiled against the goichi release they are written for.",
+    "developerName": "goichi-dev",
+    "category": "Coding",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/goichi-dev/goichi",
+    "supportURL": "https://github.com/goichi-dev/skills/issues",
+    "defaultPrompt": [
+      "Create a goichi app with a guarded /api group and an orders endpoint.",
+      "Add JWT auth and rate limits to my goichi app.",
+      "Serve an MCP tool for AI agents from my goichi app."
+    ]
+  }
+}

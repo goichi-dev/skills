@@ -1,0 +1,28 @@
+{
+  "name": "goichi",
+  "description": "Agent skills for goichi",
+  "owner": {
+    "name": "goichi-dev",
+    "url": "https://github.com/goichi-dev"
+  },
+  "plugins": [
+    {
+      "name": "goichi",
+      "source": "./plugins/goichi",
+      "description": "Write web APIs in Go with goichi: apps, routes, typed handlers, binding, middleware, authentication, WebSocket, SSE, pub/sub, GraphQL, gRPC, MQTT and MCP.",
+      "category": "development",
+      "keywords": [
+        "goichi",
+        "go",
+        "golang",
+        "web-framework",
+        "http",
+        "rest-api",
+        "middleware",
+        "websocket",
+        "mcp",
+        "agent-skills"
+      ]
+    }
+  ]
+}

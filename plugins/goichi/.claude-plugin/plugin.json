@@ -1,0 +1,24 @@
+{
+  "name": "goichi",
+  "version": "0.1.0",
+  "description": "Write web APIs in Go with goichi: apps, routes, typed handlers, binding, middleware, authentication, WebSocket, SSE, pub/sub, GraphQL, gRPC, MQTT and MCP.",
+  "author": {
+    "name": "goichi-dev",
+    "url": "https://github.com/goichi-dev"
+  },
+  "homepage": "https://github.com/goichi-dev/goichi",
+  "repository": "https://github.com/goichi-dev/skills",
+  "license": "MIT",
+  "keywords": [
+    "goichi",
+    "go",
+    "golang",
+    "web-framework",
+    "http",
+    "rest-api",
+    "middleware",
+    "websocket",
+    "mcp",
+    "agent-skills"
+  ]
+}
