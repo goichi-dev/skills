@@ -80,6 +80,7 @@ app.GET("/prices", prices, middleware.Cache(middleware.CacheConfig{TTL: time.Min
 ```
 
 - `Cache` skips requests with `Authorization`, `X-API-Key` or a `Cookie`, and those marked private. Put it on routes whose answer is the same for everybody, and inside `Compress` and `CORS`.
+- `Idempotency` goes **behind** everything that refuses a client: authentication, `CSRF`, `Webhook`. In front of them it gives a kept answer to somebody they would have refused.
 - `Idempotency` tells clients apart by the subject of the token, else by `Authorization` and `X-API-Key`, else by address. With sessions, or a key in another header, set `Scope`, and take it from what was **checked**, never from a header the client is free to choose:
 
 ```go
@@ -109,7 +110,7 @@ api := app.Group("/api", middleware.JWT(jwtConfig), middleware.RateLimiter(middl
 api.GET("/report", report, middleware.Timeout(5*time.Second))
 ```
 
-- `Timeout` answers `503` and cancels `c.Context()`: hand that context to the query. It cannot wrap a WebSocket.
+- `Timeout` answers `503` and cancels `c.Context()`: hand that context to the query. It cannot wrap a WebSocket. A file or an SSE stream may take longer to send: only the time until the handler returns counts.
 - `middleware.BodyLimit` limits one route, `ServerConfig.MaxRequestBodySize` the app.
 - Limits, cache and idempotency keys live in one process. For several instances give `Store` the Redis one, each a Go module of its own: `middleware/redislimit`, `middleware/rediscache`, `middleware/redisidempotency`.
 

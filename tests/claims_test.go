@@ -376,3 +376,40 @@ func TestRequestStringsStayValid(t *testing.T) {
 		}
 	}
 }
+
+func TestIdempotencyGoesBehindTheGuard(t *testing.T) {
+	once := func() goichi.Middleware { return middleware.Idempotency(middleware.IdempotencyConfig{}) }
+	for _, c := range []struct {
+		name  string
+		stack []goichi.Middleware
+		code  int
+	}{
+		{"behind", []goichi.Middleware{partner(true), once()}, 401},
+		{"in front", []goichi.Middleware{once(), partner(true)}, 200},
+	} {
+		app := goichi.New()
+		app.POST("/", whose, c.stack...)
+		send(t, app, "POST", "/", "", "X-Partner-Token: a", "Idempotency-Key: 12345678")
+		code, _, _ := send(t, app, "POST", "/", "", "Idempotency-Key: 12345678")
+		want(t, c.name+" the guard, without credentials", code, c.code)
+	}
+}
+
+func TestTimeoutCountsTheHandlerOnly(t *testing.T) {
+	app := goichi.New()
+	app.GET("/stream", func(c *goichi.Context) error {
+		return c.SSE(func(s *goichi.SSEStream) error {
+			time.Sleep(150 * time.Millisecond)
+			return s.Send(goichi.SSEEvent{Data: "late"})
+		})
+	}, middleware.Timeout(50*time.Millisecond))
+	app.GET("/slow", func(c *goichi.Context) error {
+		<-c.Context().Done()
+		return c.Context().Err()
+	}, middleware.Timeout(50*time.Millisecond))
+	code, body, _ := send(t, app, "GET", "/stream", "")
+	want(t, "a stream", code, 200)
+	want(t, "its event arrives", strings.Contains(body, "late"), true)
+	code, _, _ = send(t, app, "GET", "/slow", "")
+	want(t, "a slow handler", code, 503)
+}
