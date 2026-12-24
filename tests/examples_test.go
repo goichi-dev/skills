@@ -40,6 +40,7 @@ var (
 		"login":       "var login goichi.Handler",
 		"me":          "var me goichi.Handler",
 		"pay":         "var pay goichi.Handler",
+		"prices":      "var prices goichi.Handler",
 		"report":      "var report goichi.Handler",
 		"newApp":      "func newApp() *goichi.App { panic(0) }",
 		"partners":    "var partners map[string]string",

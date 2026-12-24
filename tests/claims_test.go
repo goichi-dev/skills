@@ -1,9 +1,12 @@
 package tests
 
 import (
+	"bufio"
 	"errors"
+	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -316,5 +319,60 @@ func TestRedirectStaysOnTheSite(t *testing.T) {
 	for next, status := range map[string]int{"/home": 303, "//evil.example": 400, "https://evil.example": 400} {
 		code, _, _ := send(t, app, "GET", "/?next="+next, "")
 		want(t, next, code, status)
+	}
+}
+
+func TestRequestStringsStayValid(t *testing.T) {
+	type in struct {
+		ID   string `param:"id"`
+		Q    string `query:"q"`
+		H    string `header:"X-H"`
+		Text string `json:"text"`
+	}
+	var kept [][]string
+	app := goichi.New()
+	goichi.Post(app, "/x/:id", func(c *goichi.Context, v in) (struct{}, error) {
+		kept = append(kept, []string{v.ID, v.Q, v.H, v.Text, c.Param("id"), c.Query("q"), c.Header("X-H"), c.Cookie("k"), c.Path()[3:]})
+		return struct{}{}, nil
+	})
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	ln.Close()
+	go func() { _ = app.Listen(addr) }()
+	defer func() { _ = app.Shutdown(t.Context()) }()
+
+	var conn net.Conn
+	for range 100 {
+		if conn, err = net.Dial("tcp", addr); err == nil {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+	r := bufio.NewReader(conn)
+	values := []string{"aaaaaaaa", "bbbbbbbb", "cccccccc", "dddddddd"}
+	for _, v := range values {
+		body := `{"text":"` + v + `"}`
+		fmt.Fprintf(conn, "POST /x/%s?q=%s HTTP/1.1\r\nHost: a\r\nX-H: %s\r\nCookie: k=%s\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n%s", v, v, v, v, len(body), body)
+		res, err := http.ReadResponse(r, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		want(t, "status", res.StatusCode, 204)
+	}
+	for i, v := range values {
+		for j, s := range kept[i] {
+			if s != v {
+				t.Errorf("value %d of request %d became %q, was %q", j, i, s, v)
+			}
+		}
 	}
 }

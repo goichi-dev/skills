@@ -73,7 +73,11 @@ func partnerAuth(partners map[string]string) goichi.Middleware {
 
 ## Answers kept for later
 
-`Cache` and `Idempotency` give one request the answer to another. Both must know whose it is.
+`Cache` and `Idempotency` give one request the answer to another. Both must know whose it is. Use them instead of a map and a mutex of your own:
+
+```go
+app.GET("/prices", prices, middleware.Cache(middleware.CacheConfig{TTL: time.Minute})) // the same for everybody
+```
 
 - `Cache` skips requests with `Authorization`, `X-API-Key` or a `Cookie`, and those marked private. Put it on routes whose answer is the same for everybody, and inside `Compress` and `CORS`.
 - `Idempotency` tells clients apart by the subject of the token, else by `Authorization` and `X-API-Key`, else by address. With sessions, or a key in another header, set `Scope`, and take it from what was **checked**, never from a header the client is free to choose:

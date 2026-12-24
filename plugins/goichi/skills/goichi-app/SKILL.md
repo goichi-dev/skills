@@ -137,7 +137,7 @@ Use the call made for untrusted input instead of building it:
 | a cookie | `c.SetCookie(goichi.Cookie{Name: "a", Value: v, MaxAge: 3600})`: `HttpOnly`, `SameSite=Lax` and `Secure` over HTTPS are set. Check its error |
 | state per visitor | package `session`: `session.Get(c)`, and `Regenerate()` on every login |
 
-`c.Body()` belongs to the request: copy it before a goroutine keeps it. The same holds for `c` itself: read what a goroutine or an SSE function needs before the handler returns.
+`c` and the bytes of `c.Body()` are reused once the handler returns: read or copy what a goroutine or an SSE function needs before that. Strings from `c.Param`, `c.Query`, `c.Header` and `Bind` are copies already and may be kept.
 
 ## net/http handlers
 
