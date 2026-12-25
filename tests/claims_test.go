@@ -2,6 +2,7 @@ package tests
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -412,4 +413,25 @@ func TestTimeoutCountsTheHandlerOnly(t *testing.T) {
 	want(t, "its event arrives", strings.Contains(body, "late"), true)
 	code, _, _ = send(t, app, "GET", "/slow", "")
 	want(t, "a slow handler", code, 503)
+}
+
+func TestListenReturnsNilAfterAStop(t *testing.T) {
+	app := goichi.New()
+	stopped := make(chan error, 1)
+	closed := false
+	app.OnShutdown(func() { closed = true })
+	go func() { stopped <- app.Listen("127.0.0.1:0") }()
+	time.Sleep(200 * time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	want(t, "Shutdown", app.Shutdown(ctx), error(nil))
+	want(t, "Listen after a clean stop", <-stopped, error(nil))
+	want(t, "OnShutdown ran", closed, true)
+
+	taken, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer taken.Close()
+	want(t, "Listen on a port that is taken fails", goichi.New().Listen(taken.Addr().String()) != nil, true)
 }
