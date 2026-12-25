@@ -119,7 +119,9 @@ func main() {
 	}
 	app.RegisterProtocol(mcp.NewHTTPServer(tools, mcp.HTTPConfig{Enabled: true, Path: "/mcp"}))
 
-	log.Fatal(app.Listen(":8080"))
+	if err := app.Listen(":8080"); err != nil {
+		log.Fatal(err)
+	}
 }
 ```
 

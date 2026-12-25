@@ -40,7 +40,9 @@ func main() {
 		return Greeting{Message: "Hello, " + in.Name}, nil
 	})
 
-	log.Fatal(app.Listen(":3000"))
+	if err := app.Listen(":3000"); err != nil {
+		log.Fatal(err)
+	}
 }
 ```
 
@@ -160,7 +162,9 @@ Read secrets with `goichi.MustEnv`, not `os.Getenv`: with an empty `JWT.Secret` 
 
 ## Stopping
 
-`app.Listen` stops by itself on SIGINT and SIGTERM and lets running requests finish. Close what the app owns in `app.OnShutdown(func() { ... })`. `app.Shutdown(ctx)` stops it from code.
+`app.Listen` stops by itself on SIGINT and SIGTERM and lets running requests finish: write no `signal.Notify` and do not start it in a goroutine. Close what the app owns in `app.OnShutdown(func() { ... })`. `app.Shutdown(ctx)` stops it from code.
+
+It returns nil then, so `log.Fatal(app.Listen(addr))` would end a clean stop with status 1 and skip what `main` deferred. Look at the error first, as above, and do not drop it: a port that is taken would end the program without a word.
 
 ## Tests
 
