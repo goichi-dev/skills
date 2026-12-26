@@ -45,7 +45,7 @@ import (
 )
 
 func events(hub *pubsub.Hub) goichi.Handler {
-	return func(c *goichi.Context) error {
+	return func(c goichi.Context) error {
 		sub, err := hub.Subscribe("room:" + c.Param("room"))
 		if err != nil {
 			return err

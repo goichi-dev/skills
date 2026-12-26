@@ -191,7 +191,7 @@ func TestExamplesCompile(t *testing.T) {
 	for _, wrong := range []string{
 		"app := goichi.New()\napp.Get(\"/\", nil)\n",
 		"app := goichi.New()\napp.Use(middleware.Helmet())\n",
-		"var c *goichi.Context\n_ = c.SendString(\"x\")\n",
+		"var c goichi.Context\n_ = c.SendString(\"x\")\n",
 		"goichi.New(goichi.Config{Prefork: true})\n",
 		"undeclared()\n",
 		"app.Get(\"/\", nil)\n",

@@ -10,7 +10,7 @@ Built-in middleware is in one package, `github.com/goichi-dev/goichi/middleware`
 ```go
 func requireRole(role string) goichi.Middleware {
 	return func(next goichi.Handler) goichi.Handler {
-		return func(c *goichi.Context) error {
+		return func(c goichi.Context) error {
 			if got, _ := c.JWT()["role"].(string); got != role {
 				return c.Forbidden("not allowed")
 			}
@@ -58,7 +58,7 @@ app.GET("/me", me)
 ```go
 func partnerAuth(partners map[string]string) goichi.Middleware {
 	return func(next goichi.Handler) goichi.Handler {
-		return func(c *goichi.Context) error {
+		return func(c goichi.Context) error {
 			name, ok := partners[c.Header("X-Partner-Token")]
 			if !ok {
 				return c.Unauthorized("unknown partner")
@@ -85,7 +85,7 @@ app.GET("/prices", prices, middleware.Cache(middleware.CacheConfig{TTL: time.Min
 
 ```go
 api := app.Group("/partner", partnerAuth(partners), middleware.Idempotency(middleware.IdempotencyConfig{
-	Scope: func(c *goichi.Context) string {
+	Scope: func(c goichi.Context) string {
 		name, _ := c.Get("partner").(string)
 		return name
 	},
@@ -102,7 +102,7 @@ api := app.Group("/api", middleware.JWT(jwtConfig), middleware.RateLimiter(middl
 	Limit:  100,
 	Window: time.Minute,
 	Name:   "api",
-	Key: func(c *goichi.Context) string {
+	Key: func(c goichi.Context) string {
 		user, _ := c.JWT()["sub"].(string)
 		return user
 	},

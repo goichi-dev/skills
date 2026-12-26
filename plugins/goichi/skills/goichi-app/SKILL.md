@@ -36,7 +36,7 @@ type Greeting struct {
 func main() {
 	app := goichi.New()
 
-	goichi.Get(app, "/hello/:name", func(c *goichi.Context, in Hello) (Greeting, error) {
+	goichi.Get(app, "/hello/:name", func(c goichi.Context, in Hello) (Greeting, error) {
 		return Greeting{Message: "Hello, " + in.Name}, nil
 	})
 
@@ -47,7 +47,7 @@ func main() {
 ```
 
 - `goichi.Get`, `Post`, `Put`, `Patch`, `Delete` add **typed** routes: prefer them for anything that takes and gives JSON.
-- `app.GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `ANY` add plain handlers, `func(c *goichi.Context) error`, for streams, files, redirects and WebSocket.
+- `app.GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `ANY` add plain handlers, `func(c goichi.Context) error`, for streams, files, redirects and WebSocket.
 - `Recover` and `SecurityHeaders` are installed by `goichi.New`. Do not add them again.
 
 ## Not Fiber, Gin or Echo
@@ -90,7 +90,7 @@ type Item struct {
 func routes(app *goichi.App, orders *Orders, auth goichi.Middleware) {
 	api := app.Group("/api", auth)
 
-	goichi.Post(api, "/orders", func(c *goichi.Context, in CreateOrder) (Order, error) {
+	goichi.Post(api, "/orders", func(c goichi.Context, in CreateOrder) (Order, error) {
 		return orders.Create(c.Context(), in)
 	}).Summary("Create an order")
 }
@@ -108,7 +108,7 @@ func routes(app *goichi.App, orders *Orders, auth goichi.Middleware) {
 Return them. Do not write an error answer and return `nil` from the middle of the logic.
 
 ```go
-func getOrder(c *goichi.Context, in struct {
+func getOrder(c goichi.Context, in struct {
 	ID string `param:"id" validate:"uuid"`
 }) (Order, error) {
 	order, err := orders.Find(c.Context(), in.ID)
