@@ -42,10 +42,10 @@ func send(t *testing.T, app *goichi.App, method, target, body string, headers ..
 	return res.StatusCode, string(b), res.Header
 }
 
-func ok(c *goichi.Context) error { return c.Text("ok") }
+func ok(c goichi.Context) error { return c.Text("ok") }
 
 func refuse(goichi.Handler) goichi.Handler {
-	return func(c *goichi.Context) error { return c.Unauthorized("no") }
+	return func(c goichi.Context) error { return c.Unauthorized("no") }
 }
 
 func bearer(t *testing.T, claims map[string]any) string {
@@ -86,7 +86,7 @@ func TestUseCoversEarlierRoutes(t *testing.T) {
 
 func TestGetIsNoHeader(t *testing.T) {
 	app := goichi.New()
-	app.GET("/", func(c *goichi.Context) error {
+	app.GET("/", func(c goichi.Context) error {
 		if c.Get("Authorization") == "" {
 			return c.Text("empty")
 		}
@@ -105,7 +105,7 @@ func TestMiddlewareOrder(t *testing.T) {
 	var got string
 	mark := func(s string) goichi.Middleware {
 		return func(next goichi.Handler) goichi.Handler {
-			return func(c *goichi.Context) error { got += s; return next(c) }
+			return func(c goichi.Context) error { got += s; return next(c) }
 		}
 	}
 	app := goichi.New()
@@ -127,9 +127,9 @@ func TestRouting(t *testing.T) {
 		}()
 	}
 	app := goichi.New()
-	app.GET("/users/:id", func(c *goichi.Context) error { return c.Text("id") })
-	app.GET("/users/me", func(c *goichi.Context) error { return c.Text("me") })
-	app.GET("/files/*", func(c *goichi.Context) error { return c.Text(c.Param("*")) })
+	app.GET("/users/:id", func(c goichi.Context) error { return c.Text("id") })
+	app.GET("/users/me", func(c goichi.Context) error { return c.Text("me") })
+	app.GET("/files/*", func(c goichi.Context) error { return c.Text(c.Param("*")) })
 	app.EnableHealthCheck("/healthz")
 	for path, text := range map[string]string{"/users/me": "me", "/USERS/7/": "id", "/files/a/b": "a/b"} {
 		_, body, _ := send(t, app, "GET", path, "")
@@ -147,15 +147,15 @@ func TestTypedHandlers(t *testing.T) {
 		Name string `json:"name" validate:"required"`
 	}
 	app := goichi.New()
-	goichi.Post(app, "/json", func(_ *goichi.Context, v in) (in, error) { return v, nil })
-	goichi.Get(app, "/none", func(*goichi.Context, struct{}) (struct{}, error) { return struct{}{}, nil })
-	goichi.Get(app, "/reply", func(*goichi.Context, struct{}) (goichi.Reply[string], error) {
+	goichi.Post(app, "/json", func(_ goichi.Context, v in) (in, error) { return v, nil })
+	goichi.Get(app, "/none", func(goichi.Context, struct{}) (struct{}, error) { return struct{}{}, nil })
+	goichi.Get(app, "/reply", func(goichi.Context, struct{}) (goichi.Reply[string], error) {
 		return goichi.Reply[string]{Status: 202, Body: "x"}, nil
 	})
-	goichi.Get(app, "/missing", func(*goichi.Context, struct{}) (string, error) {
+	goichi.Get(app, "/missing", func(goichi.Context, struct{}) (string, error) {
 		return "", &goichi.HTTPError{Status: 404, Message: "order not found"}
 	})
-	goichi.Get(app, "/broken", func(*goichi.Context, struct{}) (string, error) { return "", errors.New("secret detail") })
+	goichi.Get(app, "/broken", func(goichi.Context, struct{}) (string, error) { return "", errors.New("secret detail") })
 	for _, c := range []struct {
 		method, path, body string
 		code               int
@@ -181,8 +181,8 @@ func TestUnknownRule(t *testing.T) {
 		A string `json:"a" validate:"requried"`
 	}
 	app := goichi.New()
-	app.POST("/", func(c *goichi.Context) error { var v in; return c.Bind(&v) })
-	goichi.Post(app, "/typed", func(*goichi.Context, in) (string, error) { return "", nil })
+	app.POST("/", func(c goichi.Context) error { var v in; return c.Bind(&v) })
+	goichi.Post(app, "/typed", func(goichi.Context, in) (string, error) { return "", nil })
 	code, _, _ := send(t, app, "POST", "/", `{"a":"x"}`)
 	want(t, "Bind", code, 500)
 	code, _, _ = send(t, app, "POST", "/typed", `{"a":"x"}`, "Content-Type: application/json")
@@ -193,10 +193,10 @@ func TestUnifiedAuth(t *testing.T) {
 	app := goichi.New(goichi.Config{JWT: middleware.JWTConfig{Secret: secret}})
 	var inUse, inRoute any
 	app.Use(func(next goichi.Handler) goichi.Handler {
-		return func(c *goichi.Context) error { inUse = c.JWT()["sub"]; return next(c) }
+		return func(c goichi.Context) error { inUse = c.JWT()["sub"]; return next(c) }
 	})
 	app.POST("/login", ok).NoAuth()
-	app.GET("/me", func(c *goichi.Context) error { inRoute = c.JWT()["sub"]; return c.Text("ok") })
+	app.GET("/me", func(c goichi.Context) error { inRoute = c.JWT()["sub"]; return c.Text("ok") })
 	code, _, _ := send(t, app, "POST", "/login", "")
 	want(t, "NoAuth", code, 200)
 	code, _, _ = send(t, app, "GET", "/me", "")
@@ -215,7 +215,7 @@ func TestStatusAfterAnError(t *testing.T) {
 	app := goichi.New()
 	var before, after int
 	app.Use(func(next goichi.Handler) goichi.Handler {
-		return func(c *goichi.Context) error {
+		return func(c goichi.Context) error {
 			err := next(c)
 			before = c.RequestCtx.Response.StatusCode()
 			c.AnswerError(err)
@@ -223,7 +223,7 @@ func TestStatusAfterAnError(t *testing.T) {
 			return err
 		}
 	})
-	app.GET("/", func(*goichi.Context) error { return &goichi.HTTPError{Status: 409} })
+	app.GET("/", func(goichi.Context) error { return &goichi.HTTPError{Status: 409} })
 	send(t, app, "GET", "/", "")
 	want(t, "before AnswerError", before, 200)
 	want(t, "after AnswerError", after, 409)
@@ -241,7 +241,7 @@ func TestNoKeysRefuseEverybody(t *testing.T) {
 
 func partner(private bool) goichi.Middleware {
 	return func(next goichi.Handler) goichi.Handler {
-		return func(c *goichi.Context) error {
+		return func(c goichi.Context) error {
 			name := c.Header("X-Partner-Token")
 			if name == "" {
 				return c.Unauthorized("unknown partner")
@@ -255,7 +255,7 @@ func partner(private bool) goichi.Middleware {
 	}
 }
 
-func whose(c *goichi.Context) error { return c.Text(c.Get("partner").(string)) }
+func whose(c goichi.Context) error { return c.Text(c.Get("partner").(string)) }
 
 func TestCacheNeedsSetPrivate(t *testing.T) {
 	for private, second := range map[bool]string{true: "b", false: "a"} {
@@ -268,7 +268,7 @@ func TestCacheNeedsSetPrivate(t *testing.T) {
 	for _, h := range []string{"Authorization: ", "X-API-Key: ", "Cookie: a="} {
 		app := goichi.New()
 		runs := 0
-		app.GET("/", func(c *goichi.Context) error { runs++; return c.Text("ok") }, middleware.Cache(middleware.CacheConfig{}))
+		app.GET("/", func(c goichi.Context) error { runs++; return c.Text("ok") }, middleware.Cache(middleware.CacheConfig{}))
 		send(t, app, "GET", "/", "", h+"1")
 		send(t, app, "GET", "/", "", h+"1")
 		want(t, "runs with "+h, runs, 2)
@@ -276,10 +276,10 @@ func TestCacheNeedsSetPrivate(t *testing.T) {
 }
 
 func TestIdempotencyScope(t *testing.T) {
-	scope := func(c *goichi.Context) string { name, _ := c.Get("partner").(string); return name }
+	scope := func(c goichi.Context) string { name, _ := c.Get("partner").(string); return name }
 	for _, c := range []struct {
 		header string
-		scope  func(*goichi.Context) string
+		scope  func(goichi.Context) string
 		second string
 	}{
 		{"X-Partner-Token: ", scope, "b"},
@@ -311,7 +311,7 @@ func TestCORSBeforeAuth(t *testing.T) {
 
 func TestRedirectStaysOnTheSite(t *testing.T) {
 	app := goichi.New()
-	app.GET("/", func(c *goichi.Context) error {
+	app.GET("/", func(c goichi.Context) error {
 		if err := c.Redirect(c.Query("next"), goichi.StatusSeeOther); err != nil {
 			return c.BadRequest("elsewhere")
 		}
@@ -332,7 +332,7 @@ func TestRequestStringsStayValid(t *testing.T) {
 	}
 	var kept [][]string
 	app := goichi.New()
-	goichi.Post(app, "/x/:id", func(c *goichi.Context, v in) (struct{}, error) {
+	goichi.Post(app, "/x/:id", func(c goichi.Context, v in) (struct{}, error) {
 		kept = append(kept, []string{v.ID, v.Q, v.H, v.Text, c.Param("id"), c.Query("q"), c.Header("X-H"), c.Cookie("k"), c.Path()[3:]})
 		return struct{}{}, nil
 	})
@@ -398,13 +398,13 @@ func TestIdempotencyGoesBehindTheGuard(t *testing.T) {
 
 func TestTimeoutCountsTheHandlerOnly(t *testing.T) {
 	app := goichi.New()
-	app.GET("/stream", func(c *goichi.Context) error {
+	app.GET("/stream", func(c goichi.Context) error {
 		return c.SSE(func(s *goichi.SSEStream) error {
 			time.Sleep(150 * time.Millisecond)
 			return s.Send(goichi.SSEEvent{Data: "late"})
 		})
 	}, middleware.Timeout(50*time.Millisecond))
-	app.GET("/slow", func(c *goichi.Context) error {
+	app.GET("/slow", func(c goichi.Context) error {
 		<-c.Context().Done()
 		return c.Context().Err()
 	}, middleware.Timeout(50*time.Millisecond))

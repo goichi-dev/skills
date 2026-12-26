@@ -38,7 +38,11 @@ func TestNamesInTextExist(t *testing.T) {
 			return scope[on].Scope().Lookup(name) != nil
 		}
 		has := func(pkg, of string) bool {
-			obj, _, _ := types.LookupFieldOrMethod(types.NewPointer(scope[pkg].Scope().Lookup(of).Type()), true, scope[pkg], name)
+			typ := types.Unalias(scope[pkg].Scope().Lookup(of).Type())
+			if _, ok := typ.(*types.Pointer); !ok {
+				typ = types.NewPointer(typ)
+			}
+			obj, _, _ := types.LookupFieldOrMethod(typ, true, scope[pkg], name)
 			return obj != nil
 		}
 		return has("goichi", of) || on == "c" && has("websocket", "Conn")
