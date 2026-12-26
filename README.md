@@ -6,7 +6,7 @@ Skills that teach coding agents to write [goichi](https://github.com/goichi-dev/
 Fiber, Gin and Echo, and an agent that writes it from habit gets names wrong, or leaves a route open that looks
 guarded. The skills hold the current API and those traps.
 
-Written for goichi v0.26.
+Written for goichi v0.27.
 
 ## Install
 

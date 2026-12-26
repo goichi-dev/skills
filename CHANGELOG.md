@@ -4,6 +4,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- All three skills write handlers as `func(c goichi.Context) error`, without the star, for goichi v0.27.
 - `goichi-app` and `goichi-protocols` look at the error of `app.Listen`: it returns nil after
   a clean stop, which the `log.Fatal(app.Listen(addr))` they showed ended with status 1.
 

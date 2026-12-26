@@ -5,7 +5,7 @@ body:
     id: versions
     attributes:
       label: Agent, version of the skills and version of goichi
-      placeholder: Claude Code, 0.1.0, v0.26.0
+      placeholder: Claude Code, 0.1.0, v0.27.0
     validations:
       required: true
   - type: textarea

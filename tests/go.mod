@@ -2,7 +2,7 @@ module github.com/goichi-dev/skills/tests
 
 go 1.27.5
 
-require github.com/goichi-dev/goichi v0.26.0
+require github.com/goichi-dev/goichi v0.27.0
 
 require (
 	github.com/fasthttp/websocket v1.5.12 // indirect
