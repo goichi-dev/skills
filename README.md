@@ -6,7 +6,7 @@ Skills that teach coding agents to write [goichi](https://github.com/goichi-dev/
 Fiber, Gin and Echo, and an agent that writes it from habit gets names wrong, or leaves a route open that looks
 guarded. The skills hold the current API and those traps.
 
-Written for goichi v0.27.
+Written for goichi v0.28.
 
 ## Install
 
@@ -33,6 +33,7 @@ Other agents can read the files in [`plugins/goichi/skills/`](plugins/goichi/ski
 | [goichi-app](plugins/goichi/skills/goichi-app/SKILL.md) | The app, routes, typed handlers, binding and validation, errors, files, cookies, docs, tests |
 | [goichi-middleware](plugins/goichi/skills/goichi-middleware/SKILL.md) | What a middleware covers, authentication, `Cache` and `Idempotency`, limits, CORS, logging |
 | [goichi-protocols](plugins/goichi/skills/goichi-protocols/SKILL.md) | WebSocket, SSE, pub/sub, MCP, GraphQL, gRPC, Connect, MQTT, one port or several |
+| [goichi-workers](plugins/goichi/skills/goichi-workers/SKILL.md) | Cloudflare Workers and D1: what suits them, build, secrets, migrations, the limits of the free plan |
 
 ## How they are checked
 
