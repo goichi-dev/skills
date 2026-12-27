@@ -48,7 +48,8 @@ func main() {
 
 - `goichi.Get`, `Post`, `Put`, `Patch`, `Delete` add **typed** routes: prefer them for anything that takes and gives JSON.
 - `app.GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `ANY` add plain handlers, `func(c goichi.Context) error`, for streams, files, redirects and WebSocket.
-- `Recover` and `SecurityHeaders` are installed by `goichi.New`. Do not add them again.
+- `Recover` and `SecurityHeaders` are installed by `goichi.New`. Do not add them again. `DisableSecurityHeaders` in `goichi.ServerConfig` leaves the second one out: only when a proxy adds those headers or no browser reads the answers.
+- A Cloudflare Worker has no `goichi.New` and no `app.Listen`: `workers.NewRouter()`, the same routes, `workers.Serve(r)`. Read `docs/workers.md` in the goichi module first: nothing kept in memory is sure to last there.
 
 ## Not Fiber, Gin or Echo
 
