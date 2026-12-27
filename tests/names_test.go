@@ -14,13 +14,13 @@ import (
 
 var (
 	inline = regexp.MustCompile("`[^`\n]+`")
-	named  = regexp.MustCompile(`\b(c|app|goichi|middleware|websocket|session|httpclient|pubsub|mcp|grpc)\.([A-Z]\w*)`)
+	named  = regexp.MustCompile(`\b(c|app|goichi|middleware|websocket|session|httpclient|pubsub|mcp|grpc|workers)\.([A-Z]\w*)`)
 	block  = regexp.MustCompile("(?ms)^```.*?^```$")
 )
 
 // TestNamesInTextExist looks up the names the text mentions outside the examples.
 func TestNamesInTextExist(t *testing.T) {
-	imp := importer.ForCompiler(token.NewFileSet(), "gc", exports(t))
+	imp := importer.ForCompiler(token.NewFileSet(), "gc", exports(t, packages))
 	scope := map[string]*types.Package{}
 	for name, p := range map[string]string{
 		"goichi": "", "middleware": "/middleware", "websocket": "/protocol/websocket", "session": "/session",
@@ -32,6 +32,11 @@ func TestNamesInTextExist(t *testing.T) {
 		}
 		scope[name] = pkg
 	}
+	workers, err := importer.ForCompiler(token.NewFileSet(), "gc", exports(t, workerPackages, "GOOS=js", "GOARCH=wasm")).Import(module + "/workers")
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope["workers"] = workers
 	exists := func(on, name string) bool {
 		of := map[string]string{"c": "Context", "app": "App"}[on]
 		if of == "" {

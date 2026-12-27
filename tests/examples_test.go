@@ -30,6 +30,11 @@ var (
 		"context", "database/sql", "errors", "log", "log/slog", "net/http", "net/http/httptest", "os", "testing", "time",
 		module, module + "/middleware", module + "/protocol/mcp", module + "/protocol/websocket", module + "/pubsub", module + "/session", module + "/httpclient", module + "/protocol/grpc",
 	}
+	// packages of the examples for a Worker, which are built for js/wasm.
+	workerPackages = []string{
+		"context", "log", "net/http", "syscall/js", "time", module, module + "/middleware", module + "/workers",
+		module + "-orm", module + "-orm/d1js", "github.com/syumai/workers-go/cloudflare/d1", "github.com/syumai/workers-go/cloudflare/fetch",
+	}
 	// supplied declares the names an example leaves to the reader, unless it declares them itself.
 	supplied = map[string]string{
 		"app":         "var app *goichi.App",
@@ -79,7 +84,7 @@ func examples(t *testing.T) (all []example) {
 
 // file makes a whole Go file of an example, which may be a program, declarations or statements.
 func file(fset *token.FileSet, code string) (*ast.File, bool, error) {
-	if strings.HasPrefix(code, "package ") {
+	if strings.HasPrefix(strings.TrimPrefix(code, "//go:build js && wasm\n\n"), "package ") {
 		f, err := parser.ParseFile(fset, "example.go", code, 0)
 		return f, true, err
 	}
@@ -116,9 +121,10 @@ func file(fset *token.FileSet, code string) (*ast.File, bool, error) {
 }
 
 // exports finds the compiled export data of the packages the examples may import.
-func exports(t *testing.T) importer.Lookup {
+func exports(t *testing.T, packages []string, env ...string) importer.Lookup {
 	t.Helper()
 	cmd := exec.Command("go", append([]string{"list", "-export", "-deps", "-f", "{{if .Export}}{{.ImportPath}}\t{{.Export}}{{end}}"}, packages...)...)
+	cmd.Env = append(os.Environ(), env...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -175,13 +181,18 @@ func check(fset *token.FileSet, imp types.Importer, code string) (problems []str
 
 func TestExamplesCompile(t *testing.T) {
 	fset := token.NewFileSet()
-	imp := importer.ForCompiler(fset, "gc", exports(t))
+	imp := importer.ForCompiler(fset, "gc", exports(t, packages))
+	worker := importer.ForCompiler(fset, "gc", exports(t, workerPackages, "GOOS=js", "GOARCH=wasm"))
 	all := examples(t)
 	if len(all) < 10 {
 		t.Fatalf("only %d examples found", len(all))
 	}
 	for _, e := range all {
 		t.Run(e.name, func(t *testing.T) {
+			imp := imp
+			if strings.HasPrefix(e.code, "//go:build js && wasm\n") {
+				imp = worker
+			}
 			for _, p := range check(fset, imp, e.code) {
 				t.Error(p)
 			}
@@ -197,6 +208,12 @@ func TestExamplesCompile(t *testing.T) {
 		"app.Get(\"/\", nil)\n",
 	} {
 		if len(check(fset, imp, wrong)) == 0 {
+			t.Errorf("the check lets this pass:\n%s", wrong)
+		}
+	}
+	for _, body := range []string{"workers.Listen(workers.NewRouter())", "workers.Serve(goichi.New())"} {
+		wrong := "//go:build js && wasm\n\npackage main\nimport (\n\"" + module + "\"\n\"" + module + "/workers\"\n)\nvar _ goichi.Map\nfunc main() { " + body + " }\n"
+		if len(check(fset, worker, wrong)) == 0 {
 			t.Errorf("the check lets this pass:\n%s", wrong)
 		}
 	}
