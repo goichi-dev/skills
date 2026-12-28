@@ -1,11 +1,11 @@
 ---
 name: goichi-workers
-description: Run a goichi app (github.com/goichi-dev/goichi) as a Cloudflare Worker, with or without a D1 database through goichi-orm. Covers whether the app suits a Worker, the files and the build to WebAssembly, secrets, D1 migrations, trying it with wrangler dev, deploying, and staying within the 3 MB and 10 ms of the free plan. Use when someone wants a goichi app on Cloudflare Workers, or when such a Worker is too large, slow or loses what it kept in memory.
+description: Run a goichi app (github.com/goichi-dev/goichi) as a Cloudflare Worker, with or without a D1 database through goichi-orm. Covers whether the app suits a Worker, the files and the build to WebAssembly, secrets, D1 migrations, work after the answer, cron triggers, rate limits, static files, calls to other servers, trying it with wrangler dev, deploying, and staying within the 3 MB and 10 ms of the free plan. Use when someone wants a goichi app on Cloudflare Workers, or when such a Worker is too large, slow or loses what it kept in memory.
 ---
 
 # goichi as a Cloudflare Worker
 
-A Worker runs the routes of a goichi app without a server, compiled to WebAssembly. It needs goichi v0.28 or later, Go 1.27.5 or later and Node 22 or later.
+A Worker runs the routes of a goichi app without a server, compiled to WebAssembly. It needs goichi v0.29 or later, Go 1.27.5 or later and Node 22 or later.
 
 ## First: does the app suit a Worker?
 
@@ -20,7 +20,7 @@ Say so before writing code when it does not.
 - **Good fit:** a small API or tool, few people at the same moment, a request that is lost now and then does no harm.
 - **Poor fit on the free plan:** many users at once, payments or anything that must not fail, large libraries. Propose the paid plan or a server.
 - **Not possible:** WebSocket, gRPC, MQTT, `TCPProxy`, a listening port, files on disk, a connection to Postgres or MySQL through their usual drivers. SSE works.
-- Rate limits, sessions, `Cache` and `Idempotency` keep their data in memory by default, and nothing in memory is sure to be there for the next request. A rate limit in memory protects nothing in a Worker: use the rate limiting rules of Cloudflare, or a store outside.
+- Rate limits, sessions, `Cache` and `Idempotency` keep their data in memory by default, and nothing in memory is sure to be there for the next request. A rate limit in memory protects nothing in a Worker: use `workers.RateLimiter`, or a store outside.
 
 ## The program
 
@@ -53,7 +53,7 @@ func main() {
 - `workers.NewRouter` has `Recover` and `SecurityHeaders`, like `goichi.New`, which has no use here. `workers.Serve` does not return.
 - **Check a secret with `Truthy` before `String`.** The `String` of one that is not set is the text `<undefined>`, which would become a key anybody can guess.
 - `main` runs once for every program and once while the Worker starts, for no request: read settings, open the database, add routes, nothing else.
-- Finish all work before the handler returns. What a goroutine or a timer still wants to do after it is lost.
+- Finish all work before the handler returns, or hand it to `workers.WaitUntil`. What a goroutine or a timer still wants to do after it is lost.
 - Keep nothing of a request in a package variable: the same program answers another client next.
 
 ## Files and build
@@ -78,6 +78,92 @@ gzip -9c build/app.wasm | wc -c    # under 3000000 for the free plan
 - `GOEXPERIMENT=nojsonv2` leaves out a second JSON package and saves 240 KB. Drop it when a later Go refuses it.
 - Put `build/`, `.wrangler/` and `.dev.vars` in `.gitignore`.
 - `[build] command = "..."` in `wrangler.toml` lets wrangler run the build. The `worker` example of goichi-examples has it as a Go program, which works on Windows too.
+
+## What Cloudflare does for the app
+
+```go
+//go:build js && wasm
+
+package main
+
+import (
+	"context"
+	"errors"
+	"log"
+	"strings"
+	"time"
+
+	"github.com/goichi-dev/goichi"
+	"github.com/goichi-dev/goichi/workers"
+)
+
+var api = workers.NewClient(workers.ClientConfig{
+	AllowHosts: []string{"api.example.com"},
+	Timeout:    5 * time.Second,
+})
+
+func notify(ctx context.Context, id string) error {
+	res, err := api.Do(ctx, &workers.Request{
+		Method: "POST",
+		URL:    "https://api.example.com/notify",
+		JSON:   goichi.Map{"id": id},
+	})
+	if err != nil {
+		return err
+	}
+	if !res.OK() {
+		return errors.New("notify: refused")
+	}
+	return nil
+}
+
+func main() {
+	r := workers.NewRouter()
+	r.Use(workers.RateLimiter(workers.RateLimiterConfig{Binding: "RL_API"}))
+	r.POST("/api/orders/:id/cancel", func(c goichi.Context) error {
+		id := strings.Clone(c.Param("id"))
+		workers.WaitUntil(c, func() {
+			if err := notify(context.Background(), id); err != nil {
+				log.Print(err)
+			}
+		})
+		return c.NoContent()
+	})
+	r.NotFound = func(c goichi.Context) error {
+		if strings.HasPrefix(c.Path(), "/api/") {
+			return &goichi.HTTPError{Status: 404, Message: "not found"}
+		}
+		return workers.Assets(c, "ASSETS")
+	}
+	workers.Serve(r, workers.Config{
+		Scheduled: func(cron string, at time.Time) error {
+			return notify(context.Background(), "daily")
+		},
+	})
+}
+```
+
+```toml
+[triggers]
+crons = ["0 1 * * *"]
+
+[[ratelimits]]
+name = "RL_API"
+namespace_id = "1001"
+simple = { limit = 240, period = 60 }
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true
+```
+
+- `WaitUntil` runs work after the answer. Copy what it needs out of `c` before: `c` is empty by then and its `Context` has ended. Cloudflare may end the work after 30 seconds, so what must not be lost belongs in a database or a queue.
+- Cron times are in UTC. An error marks the run as failed.
+- `RateLimiter` counts per address and per location of Cloudflare: it stops floods, and is no exact budget. Count logins in a database.
+- `httpclient` does not work in a Worker, `workers.Client` does. Name the hosts in `AllowHosts` when a client has a say in the URL.
+- Hash passwords with `workers.PBKDF2` and at most 100,000 iterations: bcrypt and argon2 in Go go over the 10 ms.
 
 ## A database: D1
 
@@ -152,7 +238,7 @@ func main() {
 
 ## Room in the 3 MB
 
-Libraries take the room, not routes or data. With goichi-orm and D1 a small app has 2.8 MB. A table with five routes adds about 16 KB. Calling another API with `net/http` adds 1 MB and goes over the limit: use `cloudflare/fetch` of `github.com/syumai/workers-go`, 15 KB. `html/template` adds 0.23 MB. Measure after each new library.
+Libraries take the room, not routes or data. With goichi-orm and D1 a small app has 2.8 MB. A table with five routes adds about 16 KB. Calling another API with `net/http` adds 1 MB and goes over the limit: use `workers.Client`. `html/template` adds 0.23 MB. Measure after each new library.
 
 ## Try, then deploy
 

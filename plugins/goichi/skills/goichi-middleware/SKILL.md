@@ -113,6 +113,7 @@ api := app.Group("/api", middleware.JWT(jwtConfig), middleware.RateLimiter(middl
 api.GET("/report", report, middleware.Timeout(5*time.Second))
 ```
 
+- `Burst: 10` in a `RateLimitConfig` lets 10 requests in at once and then one more every `Window/Limit`. Without it the whole `Limit` comes back when the window ends.
 - `Timeout` answers `503` and cancels `c.Context()`: hand that context to the query. It cannot wrap a WebSocket. A file or an SSE stream may take longer to send: only the time until the handler returns counts.
 - `middleware.BodyLimit` limits one route, `ServerConfig.MaxRequestBodySize` the app.
 - Limits, cache and idempotency keys live in one process. For several instances give `Store` the Redis one, each a Go module of its own: `middleware/redislimit`, `middleware/rediscache`, `middleware/redisidempotency`.
