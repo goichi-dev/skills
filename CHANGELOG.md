@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - New skill `goichi-workers`: an app as a Cloudflare Worker, with a D1 database through goichi-orm. With goichi v0.29 it covers
   work after the answer, cron triggers, rate limits, static files, calls to other servers and passwords.
 - `goichi-middleware` names `Burst`, new in goichi v0.29.
+- `goichi-workers` names goichi-rs for a new Worker on the free plan.
 
 ## 0.1.0
 

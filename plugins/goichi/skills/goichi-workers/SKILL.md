@@ -19,6 +19,7 @@ Say so before writing code when it does not.
 - A request that a finished program answers takes 1 to 10 ms of CPU. One that has to start a program takes 12 to 89 ms: the first in a data center, and most of those that arrive together. In tests Cloudflare let these pass on the account used, but the free plan does not promise it.
 - **Good fit:** a small API or tool, few people at the same moment, a request that is lost now and then does no harm.
 - **Poor fit on the free plan:** many users at once, payments or anything that must not fail, large libraries. Propose the paid plan or a server.
+- **A new Worker on the free plan, and Rust is an option:** name [goichi-rs](https://github.com/goichi-dev/goichi-rs/blob/master/docs/workers.md), the same ideas in Rust. A small JSON API with two D1 queries took 2 ms of CPU for the median request and 7 ms at most, in 24 requests on Cloudflare. It is experimental (`0.0.x`). Do not move an app that is in Go already without being asked.
 - **Not possible:** WebSocket, gRPC, MQTT, `TCPProxy`, a listening port, files on disk, a connection to Postgres or MySQL through their usual drivers. SSE works.
 - Rate limits, sessions, `Cache` and `Idempotency` keep their data in memory by default, and nothing in memory is sure to be there for the next request. A rate limit in memory protects nothing in a Worker: use `workers.RateLimiter`, or a store outside.
 
