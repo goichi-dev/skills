@@ -8,7 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `goichi-app` and `goichi-protocols` look at the error of `app.Listen`: it returns nil after
   a clean stop, which the `log.Fatal(app.Listen(addr))` they showed ended with status 1.
 - `goichi-app` names `DisableSecurityHeaders` and Cloudflare Workers, new in goichi v0.28.
-- New skill `goichi-workers`: an app as a Cloudflare Worker, with a D1 database through goichi-orm.
+- New skill `goichi-workers`: an app as a Cloudflare Worker, with a D1 database through goichi-orm. With goichi v0.29 it covers
+  work after the answer, cron triggers, rate limits, static files, calls to other servers and passwords.
+- `goichi-middleware` names `Burst`, new in goichi v0.29.
 
 ## 0.1.0
 
