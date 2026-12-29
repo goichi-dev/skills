@@ -32,7 +32,7 @@ var (
 	}
 	// packages of the examples for a Worker, which are built for js/wasm.
 	workerPackages = []string{
-		"context", "log", "net/http", "syscall/js", "time", module, module + "/middleware", module + "/workers",
+		"context", "errors", "log", "net/http", "slices", "syscall/js", "time", module, module + "/middleware", module + "/webpush", module + "/workers",
 		module + "-orm", module + "-orm/d1js", "github.com/syumai/workers-go/cloudflare/d1", "github.com/syumai/workers-go/cloudflare/fetch",
 	}
 	// supplied declares the names an example leaves to the reader, unless it declares them itself.

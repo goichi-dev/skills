@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   work after the answer, cron triggers, rate limits, static files, calls to other servers and passwords.
 - `goichi-middleware` names `Burst`, new in goichi v0.29.
 - `goichi-workers` names goichi-rs for a new Worker on the free plan.
+- `goichi-workers` covers files in R2, queues, WebSockets through a Durable Object and Web Push, new in goichi v0.30.
 
 ## 0.1.0
 
