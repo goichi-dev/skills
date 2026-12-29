@@ -1,11 +1,11 @@
 ---
 name: goichi-workers
-description: Run a goichi app (github.com/goichi-dev/goichi) as a Cloudflare Worker, with or without a D1 database through goichi-orm. Covers whether the app suits a Worker, the files and the build to WebAssembly, secrets, D1 migrations, work after the answer, cron triggers, rate limits, static files, calls to other servers, trying it with wrangler dev, deploying, and staying within the 3 MB and 10 ms of the free plan. Use when someone wants a goichi app on Cloudflare Workers, or when such a Worker is too large, slow or loses what it kept in memory.
+description: Run a goichi app (github.com/goichi-dev/goichi) as a Cloudflare Worker, with or without a D1 database through goichi-orm. Covers whether the app suits a Worker, the files and the build to WebAssembly, secrets, D1 migrations, work after the answer, cron triggers, queues, files in R2, WebSockets through a Durable Object, Web Push, rate limits, static files, calls to other servers, trying it with wrangler dev, deploying, and staying within the 3 MB and 10 ms of the free plan. Use when someone wants a goichi app on Cloudflare Workers, or when such a Worker is too large, slow or loses what it kept in memory.
 ---
 
 # goichi as a Cloudflare Worker
 
-A Worker runs the routes of a goichi app without a server, compiled to WebAssembly. It needs goichi v0.29 or later, Go 1.27.5 or later and Node 22 or later.
+A Worker runs the routes of a goichi app without a server, compiled to WebAssembly. It needs goichi v0.30 or later, Go 1.27.5 or later and Node 22 or later.
 
 ## First: does the app suit a Worker?
 
@@ -20,7 +20,7 @@ Say so before writing code when it does not.
 - **Good fit:** a small API or tool, few people at the same moment, a request that is lost now and then does no harm.
 - **Poor fit on the free plan:** many users at once, payments or anything that must not fail, large libraries. Propose the paid plan or a server.
 - **A new Worker on the free plan, and Rust is an option:** name [goichi-rs](https://github.com/goichi-dev/goichi-rs/blob/master/docs/workers.md), the same ideas in Rust. A small JSON API with two D1 queries took 2 ms of CPU for the median request and 7 ms at most, in 24 requests on Cloudflare. It is experimental (`0.0.x`). Do not move an app that is in Go already without being asked.
-- **Not possible:** WebSocket, gRPC, MQTT, `TCPProxy`, a listening port, files on disk, a connection to Postgres or MySQL through their usual drivers. SSE works.
+- **Not possible:** a WebSocket that listens to the browser (`workers.NewHub` only sends), gRPC, MQTT, `TCPProxy`, a listening port, files on disk, a connection to Postgres or MySQL through their usual drivers. SSE works.
 - Rate limits, sessions, `Cache` and `Idempotency` keep their data in memory by default, and nothing in memory is sure to be there for the next request. A rate limit in memory protects nothing in a Worker: use `workers.RateLimiter`, or a store outside.
 
 ## The program
@@ -166,6 +166,126 @@ run_worker_first = true
 - `httpclient` does not work in a Worker, `workers.Client` does. Name the hosts in `AllowHosts` when a client has a say in the URL.
 - Hash passwords with `workers.PBKDF2` and at most 100,000 iterations: bcrypt and argon2 in Go go over the 10 ms.
 
+## Files, queues, live pages and push
+
+```go
+//go:build js && wasm
+
+package main
+
+import (
+	"context"
+	"errors"
+	"log"
+	"slices"
+
+	"github.com/goichi-dev/goichi"
+	"github.com/goichi-dev/goichi/webpush"
+	"github.com/goichi-dev/goichi/workers"
+)
+
+type Order struct {
+	ID int64 `json:"id"`
+}
+
+var (
+	photos = workers.NewBucket("PHOTOS")
+	jobs   = workers.NewQueue[Order]("JOBS")
+	board  = workers.NewHub("HUB", "shop")
+)
+
+func subscriptions() ([]webpush.Subscription, error) { return nil, nil }
+func forget(endpoint string) error                    { return nil }
+
+func main() {
+	key := workers.Env("VAPID_PRIVATE_KEY")
+	if !key.Truthy() {
+		panic("VAPID_PRIVATE_KEY is not set")
+	}
+	push, err := webpush.New(webpush.Config{PrivateKey: key.String(), Subject: "mailto:admin@example.com"})
+	if err != nil {
+		panic(err)
+	}
+	r := workers.NewRouter()
+	r.PUT("/photos/:name", func(c goichi.Context) error {
+		kind := c.Header("Content-Type")
+		if !slices.Contains([]string{"image/jpeg", "image/png"}, kind) {
+			return c.BadRequest("send a JPEG or a PNG")
+		}
+		if err := photos.Put("photos/"+c.Param("name"), c.Body(), kind); err != nil {
+			return err
+		}
+		return c.NoContent()
+	})
+	r.GET("/photos/:name", func(c goichi.Context) error {
+		return photos.Send(c, "photos/"+c.Param("name"))
+	})
+	r.GET("/live", func(c goichi.Context) error {
+		return board.Connect(c, workers.Connection{Tags: []string{"staff"}})
+	})
+	r.POST("/orders", func(c goichi.Context) error {
+		order := Order{ID: 1}
+		if _, err := board.Send([]string{"staff"}, order); err != nil {
+			return err
+		}
+		if err := jobs.Send(order); err != nil {
+			return err
+		}
+		return c.Created(order)
+	})
+	workers.Serve(r, workers.Config{
+		Queue: func(m *workers.Message) error {
+			var order Order
+			if err := m.Bind(&order); err != nil {
+				return err
+			}
+			all, err := subscriptions()
+			if err != nil {
+				return err
+			}
+			for _, to := range all {
+				err := push.Send(context.Background(), to, webpush.Message{Body: []byte("A new order"), Urgency: webpush.High})
+				if errors.Is(err, webpush.ErrGone) {
+					err = forget(to.Endpoint)
+				}
+				if err != nil {
+					log.Print(err) // the others still get theirs
+				}
+			}
+			return nil
+		},
+	})
+}
+```
+
+```toml
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "my-photos"
+
+[[queues.producers]]
+binding = "JOBS"
+queue = "my-jobs"
+
+[[queues.consumers]]
+queue = "my-jobs"
+max_retries = 3
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "GoichiHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GoichiHub"]
+```
+
+- Put a login in front of the upload, the live page and the orders of a real app, and take the tags of a connection from the user it found.
+- `Bucket.Send` answers 404 and 304 itself. Everything but a PDF runs in a sandbox, so a page somebody uploaded cannot act as the site.
+- A message of a queue can arrive twice. An error has it delivered again, all of its work included.
+- `Hub` sends to browsers only: what they send is dropped, but for `ping`. They load the state again after each connect, and use requests for the other way.
+- `webpush.NewKey` makes the private key, once for a site: a new key ends every subscription. Store a subscription for a signed-in user only.
+
 ## A database: D1
 
 goichi-orm v0.7 or later reads and writes D1. The driver needs two more files, and `main = "entry.mjs"` in `wrangler.toml`:
@@ -179,7 +299,7 @@ globalThis.context = { env };
 ```js
 // entry.mjs: the order matters
 import "./d1.mjs";
-export { default } from "./build/worker.mjs";
+export { default, GoichiHub } from "./build/worker.mjs";
 ```
 
 ```toml
