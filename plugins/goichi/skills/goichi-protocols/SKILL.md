@@ -73,6 +73,7 @@ func events(hub *pubsub.Hub) goichi.Handler {
 - The function given to `SSE` runs **after** the handler has returned: read `c` before it, never inside it.
 - Check that the user may read the topic before `Subscribe`: it often comes from the URL.
 - `pubsub.New(pubsub.Config{})` works within one process. For several, `Broker: redisbroker.New(rdb)` from the module `github.com/goichi-dev/goichi/pubsub/redisbroker`.
+- With Redis Sentinel, copy the client from [Redis Sentinel](https://github.com/goichi-dev/goichi#redis-sentinel) in the README, its four timeouts included, for the broker and for every Redis `Store`. Without them the app can stay without Redis after a failover.
 - Delivery is at most once. Keep what must not be lost in a database.
 
 ## MCP for AI agents
