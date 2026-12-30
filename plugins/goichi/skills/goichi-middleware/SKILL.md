@@ -1,6 +1,6 @@
 ---
 name: goichi-middleware
-description: Add, order and write middleware for goichi (github.com/goichi-dev/goichi), and protect routes - JWT, API keys, Basic auth, CSRF, CORS, rate limits, Cache, Idempotency, Webhook signatures, Timeout, Logger, metrics, client IP behind a proxy. Use when a goichi app needs authentication, a guard, limits, caching, logging or custom middleware, or when a route turns out open, answers 401 or 403 by mistake, or shares an answer between users.
+description: Add, order and write middleware for goichi (github.com/goichi-dev/goichi), and protect routes - JWT, API keys, Basic auth, CSRF, CORS, rate limits, Cache, Idempotency, Webhook signatures, Timeout, Logger, a request log in MongoDB, metrics, client IP behind a proxy. Use when a goichi app needs authentication, a guard, limits, caching, logging or custom middleware, or when a route turns out open, answers 401 or 403 by mistake, or shares an answer between users.
 ---
 
 # goichi middleware
@@ -141,6 +141,26 @@ app.Use(
 ```
 
 `Logger` writes neither headers nor the query, where tokens may be. Keep it that way in your own. `c.Route` is the pattern of the route, for labels without one series per user. `middleware.NewPrometheus` gives metrics, the module `github.com/goichi-dev/goichi/otel` traces.
+
+## A record of every request
+
+`middleware.NewRequestLog` (goichi v0.31 or later) hands records of all requests to a writer, in batches behind the answers. For MongoDB 4.4 or later the writer is `mongolog.New(collection)` of the module `github.com/goichi-dev/goichi/middleware/mongolog`:
+
+```go
+func keepRequests(app *goichi.App, w middleware.RequestLogWriter) {
+	requests := middleware.NewRequestLog(middleware.RequestLogConfig{
+		Writer:    w,
+		Secrets:   []string{"national_id"},
+		SkipPaths: []string{"/healthz"},
+	})
+	app.Use(requests.Middleware())
+	app.OnShutdown(requests.Close)
+}
+```
+
+- Register it before middleware that answers by itself, such as `JWT`. Close it before the database client.
+- `Bodies: true` keeps what was sent and answered. That is personal data: ask before turning it on, name the fields to mask in `Secrets`, and have old records deleted with `KeepFor`. Passwords, tokens and keys are masked by name; a secret inside a text, as in a GraphQL query, is not.
+- Requests never wait for the writer. What does not fit in `MaxBytes` while it is away is dropped and counted in `requests.Stats()`.
 
 ## Webhooks
 
