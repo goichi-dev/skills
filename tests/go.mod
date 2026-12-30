@@ -3,7 +3,7 @@ module github.com/goichi-dev/skills/tests
 go 1.27.5
 
 require (
-	github.com/goichi-dev/goichi v0.30.2
+	github.com/goichi-dev/goichi v0.31.0
 	github.com/goichi-dev/goichi-orm v0.9.0
 	github.com/syumai/workers-go v0.36.0
 )
@@ -17,7 +17,7 @@ require (
 	github.com/savsgio/gotils v0.0.0-20250924091648-bce9a52d7761 // indirect
 	github.com/soheilhy/cmux v0.1.5 // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
-	github.com/valyala/fasthttp v1.84.0 // indirect
+	github.com/valyala/fasthttp v1.85.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
