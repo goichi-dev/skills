@@ -288,7 +288,7 @@ new_sqlite_classes = ["GoichiHub"]
 
 ## A database: D1
 
-goichi-orm v0.7 or later reads and writes D1. The driver needs two more files, and `main = "entry.mjs"` in `wrangler.toml`:
+goichi-orm reads and writes D1; the names below are those of v0.13 or later. The driver needs two more files, and `main = "entry.mjs"` in `wrangler.toml`:
 
 ```js
 // d1.mjs
@@ -339,7 +339,7 @@ func main() {
 	r := workers.NewRouter()
 	r.POST("/items/:code/take", func(c goichi.Context) error {
 		err := db.Batch(c.Context(), func(b *orm.DB) error {
-			_, err := b.MustChange().From[Item]().Eq("code", c.Param("code")).Gte("left", 1).
+			_, err := b.RequireChange().From[Item]().Eq("code", c.Param("code")).Gte("left", 1).
 				Update(c.Context(), map[string]any{"left": orm.Expr("`left` - 1")})
 			return err
 		})
