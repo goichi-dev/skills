@@ -164,6 +164,8 @@ app := goichi.New(goichi.Config{
 
 Read secrets with `goichi.MustEnv`, not `os.Getenv`: with an empty `JWT.Secret` auth is off. Docs are public unless `DocsConfig.Middleware` guards them.
 
+A `doc:"..."` tag describes a field on that page, `example:"..."` shows a value. With goichi v0.33 or later the `//` comments beside the fields can do it: run `go run github.com/goichi-dev/goichi/cmd/fieldcomments -o apidocs/fields.go` and list `apidocs.FieldComments` in `DocsConfig.DescribeFields`, before `orm.ColumnComments()` of goichi-orm. `app.MissingDocs()` lists what is still without a description. The comments become public with the page: write nothing in them that a client must not read.
+
 ## Stopping
 
 `app.Listen` stops by itself on SIGINT and SIGTERM and lets running requests finish: write no `signal.Notify` and do not start it in a goroutine. Close what the app owns in `app.OnShutdown(func() { ... })`. `app.Shutdown(ctx)` stops it from code.
