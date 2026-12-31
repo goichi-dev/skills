@@ -72,6 +72,9 @@ These compile and look right. The first two leave a route open.
 - A trailing slash and the case of literal segments are ignored, unless `goichi.RoutingConfig{StrictSlash: true, CaseSensitive: true}`.
 - `OPTIONS`, `HEAD` and `405` with `Allow` are answered automatically.
 - `app.SetNotFound`, `app.SetMethodNotAllowed` and `app.SetErrorHandler` replace those answers. `app.EnableHealthCheck("/healthz")` adds a liveness endpoint without a token.
+- `group.NotFound(nil)` (goichi v0.32 or later) puts unknown paths below a group behind its middleware. Without it a client with no token gets `401` for paths that exist and `404` for the others. Give it to every group with a guard.
+- `ServerConfig.RequestError` (v0.32 or later) gives the body for requests that could not be read (`400`, `408`, `413`, `431`), which no handler or `SetErrorHandler` sees.
+- An app with cookies sets `JSON: goichi.JSONCodec{RequireContentType: true}` (v0.32 or later): `Bind` then refuses a JSON body sent as `text/plain`, which another site can send without a preflight.
 
 ## Typed handlers and binding
 

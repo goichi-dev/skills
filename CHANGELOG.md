@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `goichi-protocols` names the client an app behind Redis Sentinel needs.
 - `goichi-middleware` covers `NewRequestLog`, a record of every request, new in goichi v0.31.
 - `goichi-workers` uses the names of goichi-orm v0.13: `RequireChange` was `MustChange`.
+- `goichi-app` covers `Group.NotFound`, `RequestError` and `RequireContentType`, new in goichi v0.32.
 
 ## 0.1.0
 

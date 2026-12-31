@@ -120,7 +120,7 @@ api.GET("/report", report, middleware.Timeout(5*time.Second))
 
 ## Browsers
 
-- `middleware.CORS(middleware.CORSConfig{AllowOrigins: []string{"https://app.example.com"}, AllowMethods: ..., AllowHeaders: ...})` allows nothing until it is told. In a config of your own, empty `AllowMethods` and `AllowHeaders` allow none beyond the simple ones. `AllowCredentials` is only for cookies and panics with `"*"`. Register it before authentication, so a preflight is answered.
+- `middleware.CORS(middleware.CORSConfig{AllowOrigins: []string{"https://app.example.com"}, AllowMethods: ..., AllowHeaders: ...})` allows nothing until it is told. In a config of your own, empty `AllowMethods` and `AllowHeaders` allow none beyond the simple ones. `AllowCredentials` is only for cookies and panics with `"*"`. Register it before authentication, so a preflight is answered. An `AllowOriginFunc` compares the whole origin, never a suffix.
 - `middleware.CSRF()` is needed as soon as a cookie signs the user in. It takes no tokens. `GET` must not change anything.
 - CORS does not open WebSocket and MCP: each has `AllowedOrigins` in its own config.
 
