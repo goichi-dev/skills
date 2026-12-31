@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `goichi-middleware` covers `NewRequestLog`, a record of every request, new in goichi v0.31.
 - `goichi-workers` uses the names of goichi-orm v0.13: `RequireChange` was `MustChange`.
 - `goichi-app` covers `Group.NotFound`, `RequestError` and `RequireContentType`, new in goichi v0.32.
+- `goichi-app` covers descriptions on the API page from the comments of the code: `DescribeFields`, `fieldcomments`, the `example` tag
+  and `MissingDocs`, new in goichi v0.33.
 
 ## 0.1.0
 
