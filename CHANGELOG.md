@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `goichi-app` covers descriptions on the API page from the comments of the code: `DescribeFields`, `fieldcomments`, the `example` tag
   and `MissingDocs`, new in goichi v0.33.
 - `goichi-app` covers `ResponseAt` with several types, `ResponseContentType` and `NoAuthDoc`, new in goichi v0.34.
+- `goichi-app` covers `SwaggerPath` and `DisableScalar`, new in goichi v0.35.
 
 ## 0.1.0
 
