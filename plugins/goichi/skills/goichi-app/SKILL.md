@@ -166,6 +166,8 @@ Read secrets with `goichi.MustEnv`, not `os.Getenv`: with an empty `JWT.Secret` 
 
 A `doc:"..."` tag describes a field on that page, `example:"..."` shows a value. With goichi v0.33 or later the `//` comments beside the fields can do it: run `go run github.com/goichi-dev/goichi/cmd/fieldcomments -o apidocs/fields.go` and list `apidocs.FieldComments` in `DocsConfig.DescribeFields`, before `orm.ColumnComments()` of goichi-orm. `app.MissingDocs()` lists what is still without a description. The comments become public with the page: write nothing in them that a client must not read.
 
+What the types cannot say goes on the route, with goichi v0.34 or later: `ResponseAt(404, NotFound{})` for each other answer (several types when the body is one of them), `ResponseContentType("image/jpeg")` when a typed handler returns a file as `[]byte`, and `NoAuthDoc()` for an open route of an app that checks tokens with middleware of its own and sets `DocsConfig.Security`. `NoAuthDoc` opens nothing. With `Config.JWT` the route is opened, and shown open, by `NoAuth()`.
+
 ## Stopping
 
 `app.Listen` stops by itself on SIGINT and SIGTERM and lets running requests finish: write no `signal.Notify` and do not start it in a goroutine. Close what the app owns in `app.OnShutdown(func() { ... })`. `app.Shutdown(ctx)` stops it from code.
