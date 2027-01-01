@@ -164,6 +164,8 @@ app := goichi.New(goichi.Config{
 
 Read secrets with `goichi.MustEnv`, not `os.Getenv`: with an empty `JWT.Secret` auth is off. Docs are public unless `DocsConfig.Middleware` guards them.
 
+The page is at `DocsConfig.Path` (`/docs`) and shows the document with Scalar. With goichi v0.35 or later `SwaggerPath: "/swagger"` adds a page with Swagger UI, and `DisableScalar: true` leaves only that one. Since then the app does not start when a docs page or `<Path>/openapi.json` has the path of another route.
+
 A `doc:"..."` tag describes a field on that page, `example:"..."` shows a value. With goichi v0.33 or later the `//` comments beside the fields can do it: run `go run github.com/goichi-dev/goichi/cmd/fieldcomments -o apidocs/fields.go` and list `apidocs.FieldComments` in `DocsConfig.DescribeFields`, before `orm.ColumnComments()` of goichi-orm. `app.MissingDocs()` lists what is still without a description. The comments become public with the page: write nothing in them that a client must not read.
 
 What the types cannot say goes on the route, with goichi v0.34 or later: `ResponseAt(404, NotFound{})` for each other answer (several types when the body is one of them), `ResponseContentType("image/jpeg")` when a typed handler returns a file as `[]byte`, and `NoAuthDoc()` for an open route of an app that checks tokens with middleware of its own and sets `DocsConfig.Security`. `NoAuthDoc` opens nothing. With `Config.JWT` the route is opened, and shown open, by `NoAuth()`.
